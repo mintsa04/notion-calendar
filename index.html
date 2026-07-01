@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adjustable Peach Calendar Widget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Gaegu&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --peach-dark: #f38375;
+            --peach-light: #ffe3e0;
+            --text-color: #ef7c6c;
+            --current-day-bg: #fbc3bc;
+        }
+
+        /* Smooth flex wrapper to keep widget centered when scaled */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: transparent;
+            font-family: "Gaegu", "Fredoka", cursive, sans-serif;
+            overflow: hidden; /* Prevents ugly double scrollbars in Notion */
+        }
+
+        /* The master container adjusts dynamically to the container size */
+        .calendar-card {
+            width: 95%;
+            max-width: 450px; /* Caps the maximum sizing so it doesn't look overly distorted */
+            min-width: 250px; /* Keeps layout cozy on small screens */
+            background-color: var(--bg-color);
+            background-image: radial-gradient(rgba(0,0,0,0.03) 1px, transparent 0);
+            background-size: 4px 4px;
+            border-radius: 20px;
+            padding: 4vw; /* Uses viewport padding to adjust spacing dynamically */
+            box-shadow: 0 8px 24px rgba(243, 131, 117, 0.15);
+            position: relative;
+            box-sizing: border-box;
+            border-right: 8px solid var(--peach-light);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            height: auto;
+            margin-bottom: 10px;
+        }
+
+        .year-badge {
+            background-color: var(--peach-light);
+            color: var(--text-color);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            opacity: 0.9;
+        }
+
+        /* Scalable central peach element using aspect-ratio */
+        .peach-illustration {
+            position: relative;
+            width: 22%;
+            aspect-ratio: 9 / 8;
+            background: radial-gradient(circle at 35% 35%, #ffbdae, var(--peach-dark));
+            border-radius: 50% 50% 45% 45%;
+            box-shadow: -5px 0 0 rgba(239, 124, 108, 0.1) inset;
+            margin-top: 5px;
+        }
+        .peach-illustration::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: 45%;
+            width: 6%;
+            height: 20%;
+            background-color: #6d4c41;
+            border-radius: 2px;
+            transform: rotate(-10deg);
+        }
+        .peach-illustration::after {
+            content: '';
+            position: absolute;
+            top: -12%;
+            left: 52%;
+            width: 20%;
+            height: 15%;
+            background-color: #81c784;
+            border-radius: 0 10px 0 10px;
+            transform: rotate(15deg);
+        }
+
+        .chinese-month {
+            color: var(--text-color);
+            font-size: 1.5rem;
+            line-height: 1.1;
+            text-align: right;
+            font-weight: bold;
+            writing-mode: vertical-rl;
+        }
+
+        .month-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 5px 0 12px 0;
+        }
+
+        .month-name {
+            color: var(--text-color);
+            font-size: calc(1.8rem + 1vw); /* Dynamically sizes typography based on block width */
+            font-family: "Fredoka", sans-serif;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.8rem;
+            cursor: pointer;
+            font-family: "Fredoka", sans-serif;
+            padding: 0 10px;
+            user-select: none;
+            transition: transform 0.1s ease;
+        }
+        .nav-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .grid-container {
+            background-color: rgba(255, 227, 224, 0.5);
+            border-radius: 20px;
+            padding: 12px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px 4px;
+            text-align: center;
+        }
+
+        .day-label {
+            color: rgba(239, 124, 108, 0.6);
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .date-cell {
+            color: var(--text-color);
+            font-size: calc(1rem + 0.3vw); /* Text gets comfortably bigger if block expands */
+            font-weight: bold;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1; /* Keeps dates perfectly round */
+        }
+
+        .date-cell.today {
+            background-color: var(--current-day-bg);
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(243, 131, 117, 0.3);
+        }
+
+        .footer-decor {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            color: var(--text-color);
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .today-btn {
+            background-color: var(--peach-light);
+            border: none;
+            color: var(--text-color);
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-family: "Gaegu", sans-serif;
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .signature {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .mini-peach {
+            width: 12px;
+            height: 10px;
+            background-color: var(--peach-dark);
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calendar-card">
+        <div class="header-top">
+            <div class="year-badge" id="year-label">2026</div>
+            <div class="peach-illustration"></div>
+            <div class="chinese-month" id="zh-month-label">七<br>月</div>
+        </div>
+
+        <div class="month-navigation">
+            <button class="nav-btn" id="prev-btn">‹</button>
+            <div class="month-name" id="month-label">August</div>
+            <button class="nav-btn" id="next-btn">›</button>
+        </div>
+
+        <div class="grid-container">
+            <div class="calendar-grid">
+                <div class="day-label">S</div>
+                <div class="day-label">M</div>
+                <div class="day-label">T</div>
+                <div class="day-label">W</div>
+                <div class="day-label">T</div>
+                <div class="day-label">F</div>
+                <div class="day-label">S</div>
+            </div>
+            <div class="calendar-grid" id="dates-grid"></div>
+        </div>
+
+        <div class="footer-decor">
+            <button class="today-btn" id="today-btn">Today</button>
+            <div class="signature">
+                <span>桃之夭夭</span>
+                <span class="mini-peach"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const realDate = new Date();
+        let displayYear = realDate.getFullYear();
+        let displayMonth = realDate.getMonth();
+
+        const monthsEng = [
+            "January", "February", "March", "April", "May", "June", 
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        const monthsZh = [
+            "一\n月", "二\n月", "三\n月", "四\n月", "五\n月", "六\n月",
+            "七\n月", "八\n月", "九\n月", "十\n月", "十一\n月", "十二\n月"
+        ];
+
+        function renderCalendar() {
+            document.getElementById('year-label').textContent = displayYear;
+            document.getElementById('month-label').textContent = monthsEng[displayMonth];
+            document.getElementById('zh-month-label').innerText = monthsZh[displayMonth];
+
+            const datesGrid = document.getElementById('dates-grid');
+            datesGrid.innerHTML = ''; 
+
+            const firstDayIndex = new Date(displayYear, displayMonth, 1).getDay();
+            const totalDays = new Date(displayYear, displayMonth + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.classList.add('date-cell');
+                datesGrid.appendChild(emptyCell);
+            }
+
+            for (let day = 1; day <= totalDays; day++) {
+                const dateCell = document.createElement('div');
+                dateCell.classList.add('date-cell');
+                dateCell.textContent = day;
+
+                if (day === realDate.getDate() && displayMonth === realDate.getMonth() && displayYear === realDate.getFullYear()) {
+                    dateCell.classList.add('today');
+                }
+
+                datesGrid.appendChild(dateCell);
+            }
+        }
+
+        document.getElementById('prev-btn').addEventListener('click', () => {
+            displayMonth--;
+            if (displayMonth < 0) {
+                displayMonth = 11;
+                displayYear--;
+            }
+            renderCalendar();
+        });
+
+        document.getElementById('next-btn').addEventListener('click', () => {
+            displayMonth++;
+            if (displayMonth > 11) {
+                displayMonth = 0;
+                displayYear++;
+            }
+            renderCalendar();
+        });
+
+        document.getElementById('today-btn').addEventListener('click', () => {
+            displayYear = realDate.getFullYear();
+            displayMonth = realDate.getMonth();
+            renderCalendar();
+        });
+
+        renderCalendar();
+    </script>
+</body>
+</html>
